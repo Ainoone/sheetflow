@@ -5,7 +5,7 @@
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +39,7 @@ def _guard_named_ranges(sheet: Any) -> None:
         tip.range('A1').value = '错误提示'
         tip.range('A2').value = f'当前工作表「{sheet.name}」没有命名区域。'
         tip.range('A3').value = '请切换到包含命名区域的工作表后重新运行。'
-        logger.info(f'已在工作薄中创建「运行提示」表')
+        logger.info('已在工作薄中创建「运行提示」表')
     except Exception:
         logger.debug('无法创建提示表（工作薄可能有密码保护）')
 
@@ -58,7 +58,7 @@ def process_sheet(
     *,
     filename: Callable[[dict[str, Any]], str],
 ) -> None:
-    """读取工作表命名范围，自动检测列式/标量数据，渲染 Word 文档。
+    """读取工作表命名区域，自动检测列式/标量数据，渲染 Word 文档。
 
     当前工作表必须包含 Template 命名区域。Template 指定 Word 模板名称；
     其余命名区域作为模板上下文。若所有上下文值都是列表，则按列式数据转为多条记录。
@@ -102,6 +102,7 @@ def process_sheet(
 
     template_path = require_template(template_name)
 
+    records: dict[str, Any] | Iterable[dict[str, Any]]
     if list_fields:
         # 尾部占位行通常整行为空；部分为空则可能只是可选字段缺失，必须保留。
         records = (

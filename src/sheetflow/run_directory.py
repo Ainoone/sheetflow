@@ -1,6 +1,6 @@
-"""时间敏感目录管理模块。
+"""运行目录管理模块。
 
-管理基于时间戳的目录创建和子项数量阈值检查。
+管理运行目录的创建、子项数量阈值与时间戳命名。
 
 主要特性：
     - 子项计数缓存：避免重复的文件系统扫描
@@ -11,26 +11,32 @@
 
 典型用例：
     >>> from pathlib import Path
-    >>> manager = SmartPathManager("/path/to/dir")
+    >>> manager = RunDirectoryManager("/path/to/dir")
     >>> new_dir = manager.mkdir_if_needed()
     >>> if new_dir:
     ...     print(f"Created: {new_dir}")
 """
 
-from datetime import datetime
 import logging
 import os
-from pathlib import Path
 import sys
+from datetime import datetime
+from pathlib import Path
 
 # 依赖无项目内导入的叶子模块，避免路径层反向依赖 common。
 from .user_errors import ERR_INVALID_PATH, format_user_error
 
 logger = logging.getLogger(__name__)
 
+# 月份用硬编码英文缩写，避免 strftime("%b") 随系统 locale 变化。
+_MONTH_ABBREVIATIONS = (
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
 
-class SmartPathManager:
-    """管理时间敏感目录创建和子项数量阈值判断。
+
+class RunDirectoryManager:
+    """管理运行目录创建、子项数量阈值判断与时间戳命名。
 
     三分支决策：基目录位置 + 子项数量 → 决定子目录创建位置。
 
@@ -45,15 +51,15 @@ class SmartPathManager:
         ValueError: 当路径无效或不是目录时抛出
 
     Examples:
-        >>> manager = SmartPathManager("/path/to/dir")
+        >>> manager = RunDirectoryManager("/path/to/dir")
         >>> manager.count_files()
         2
         >>> # Case B: 子项数未达阈值 → 在基目录下创建子目录
         >>> manager.mkdir_if_needed(threshold=5)
-        PosixPath('/path/to/dir/26_05_09_14')
+        PosixPath('/path/to/dir/May_9_14')
         >>> # Case C: 子项数达到阈值 → 桌面可用时跳转桌面
         >>> manager.mkdir_if_needed(threshold=2)
-        PosixPath('/home/user/Desktop/26_05_09_14')
+        PosixPath('/home/user/Desktop/May_9_14')
 
     Note:
         - 子项计数结果会被缓存，使用 refresh=True 强制刷新
@@ -99,7 +105,7 @@ class SmartPathManager:
             目录中的子项数量（文件 + 目录）
 
         Examples:
-            >>> manager = SmartPathManager("/path/to/dir")
+            >>> manager = RunDirectoryManager("/path/to/dir")
             >>> manager.count_files()
             5
             >>> manager.count_files()  # 使用缓存
@@ -166,9 +172,9 @@ class SmartPathManager:
         """计算基于时间戳的目标路径，支持冲突时的序号降级。
 
         命名策略：
-            1. 优先使用小时级别:YY_MM_DD_HH (如 26_05_02_14)
-            2. 如果小时目录已存在，使用分钟级别:YY_MM_DD_HHMM (如 26_05_02_1430)
-            3. 如果分钟目录也存在，添加序号后缀:YY_MM_DD_HHMM_01, _02, ...
+            1. 优先使用小时级别:MMM_D_HH (如 May_2_14)
+            2. 如果小时目录已存在，使用分钟级别:MMM_D_HHMM (如 May_2_1430)
+            3. 如果分钟目录也存在，添加序号后缀:MMM_D_HHMM_01, _02, ...
 
         Args:
             base: 基础目录路径
@@ -179,24 +185,28 @@ class SmartPathManager:
 
         Examples:
             >>> from datetime import datetime
-            >>> manager = SmartPathManager("/path/to/dir")
+            >>> manager = RunDirectoryManager("/path/to/dir")
             >>> now = datetime(2026, 5, 2, 14, 30, 45)
-            >>> # 假设 26_05_02_14/ 不存在
+            >>> # 假设 May_2_14/ 不存在
             >>> manager._resolve_target_under(Path("/base"), now)
-            PosixPath('/base/26_05_02_14')
-            >>> # 假设 26_05_02_14/ 已存在
+            PosixPath('/base/May_2_14')
+            >>> # 假设 May_2_14/ 已存在
             >>> manager._resolve_target_under(Path("/base"), now)
-            PosixPath('/base/26_05_02_1430')
-            >>> # 假设 26_05_02_1430/ 也存在
+            PosixPath('/base/May_2_1430')
+            >>> # 假设 May_2_1430/ 也存在
             >>> manager._resolve_target_under(Path("/base"), now)
-            PosixPath('/base/26_05_02_1430_01')
+            PosixPath('/base/May_2_1430_01')
 
         Note:
+            - 刻意不含年份：运行目录不跨年保留，年份只增加长度
+            - 月份用硬编码英文缩写，不依赖系统 locale；日不补零，小时/分钟补零
             - 序号后缀最多尝试 MAX_SEQUENCE_ATTEMPTS 次
             - 所有候选路径都存在时返回 None
         """
-        hour_name = now.strftime("%y_%m_%d_%H")
-        minute_name = now.strftime("%y_%m_%d_%H%M")
+        month = _MONTH_ABBREVIATIONS[now.month - 1]
+        stamp = f"{month}_{now.day}_{now.hour:02d}"
+        hour_name = stamp
+        minute_name = f"{stamp}{now.minute:02d}"
 
         hour_dir = base / hour_name
 
@@ -224,8 +234,8 @@ class SmartPathManager:
     ) -> Path | None:
         """按需创建目录，返回创建的路径或 None。
 
-        Case A - 基目录是桌面：始终在桌面创建时间戳子目录。
-        Case B - 基目录不是桌面，子项数 < threshold:在基目录下创建时间戳子目录。
+        Case A - 基目录是桌面：始终在桌面创建运行目录。
+        Case B - 基目录不是桌面，子项数 < threshold:在基目录下创建运行目录。
         Case C - 基目录不是桌面，子项数 ≥ threshold:优先跳转系统桌面；桌面无法
         可靠解析时回退到基目录。
 

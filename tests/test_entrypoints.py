@@ -17,7 +17,7 @@ def test_namedrange_entrypoint_rejects_partial_creation():
     module = _load_script("namedrange.py")
 
     with pytest.raises(RuntimeError, match="ERR_NAMED_RANGE_PARTIAL"):
-        module["_raise_if_failed"]({"ok": ["CN"], "failed": ["Bad"]})
+        module["raise_if_failed"]({"ok": ["CN"], "failed": ["Bad"]})
 
 
 def test_namedrange_entrypoint_requires_named_and_range(monkeypatch):

@@ -13,6 +13,7 @@ NamedRangeDict                  — 读取工作表命名区域为字典
 build_named_range_map           — 从双列表构建 {名称: 地址} 映射
 create_sheet_named_ranges       — 批量创建工作表级命名区域(O(n) COM 调用）
 create_named_ranges_from_dict   — 便捷封装(build + create)
+raise_if_failed                 — 名称创建部分失败时阻止保存工作簿
 
 典型用法
 --------
@@ -34,11 +35,13 @@ create_named_ranges_from_dict   — 便捷封装(build + create)
 
 import datetime
 import logging
+
 import xlwings as xw
 from more_itertools import always_iterable
 
 from .user_errors import (
     ERR_NAMED_RANGE_MAP,
+    ERR_NAMED_RANGE_PARTIAL,
     ERR_NAMED_RANGE_RESTORE_FAILED,
     ascii_safe,
     format_user_error,
@@ -340,6 +343,25 @@ def create_sheet_named_ranges(
             result["failed"].append(name)
 
     return result
+
+
+def raise_if_failed(result: dict[str, list]) -> None:
+    """命名区域创建部分失败时抛出 ``ERR_NAMED_RANGE_PARTIAL``。
+
+    调用方在保存工作簿前调用本函数：只要 ``failed`` 非空就中止，避免把
+    缺少名称的半成品工作簿落盘。
+    """
+    if not result["failed"]:
+        return
+
+    failed = ", ".join(ascii_safe(name) for name in result["failed"])
+    raise RuntimeError(
+        format_user_error(
+            ERR_NAMED_RANGE_PARTIAL,
+            f"Named range creation failed: {failed}",
+            f"命名区域创建失败：{failed}",
+        )
+    )
 
 
 def create_named_ranges_from_dict(

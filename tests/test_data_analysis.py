@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 
 SCRIPT = Path(__file__).parents[1] / "py_script" / "数据分析.py"
 SPEC = importlib.util.spec_from_file_location("data_analysis_script", SCRIPT)
@@ -40,15 +42,17 @@ class FakeSheet:
 
 
 def test_write_fields_reports_failures_without_hiding_them():
-    failed = MODULE._write_fields(FakeSheet(), {"A1": "ok", "BAD": "bad"})
+    with pytest.raises(RuntimeError, match="ERR_TEMPLATE_WRITE_FAILED") as exc_info:
+        MODULE.write_template_fields(FakeSheet(), {"A1": "ok", "BAD": "bad"})
 
-    assert [key for key, _ in failed] == ["BAD"]
+    message = str(exc_info.value)
+    assert "BAD" in message
+    assert "invalid target" in message
 
 
 def test_write_fields_successfully_writes_all_fields():
     sheet = FakeSheet()
 
-    failed = MODULE._write_fields(sheet, {"A1": "ok"})
+    MODULE.write_template_fields(sheet, {"A1": "ok"})
 
-    assert failed == []
     assert sheet.ranges["A1"].value == "ok"

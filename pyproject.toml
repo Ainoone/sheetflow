@@ -4,23 +4,35 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sheetflow"
-version = "0.1.0"
+version = "1.0.0"
 description = "面向工作表驱动工作流的办公自动化工具"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "docxtpl>=0.16",
     "more-itertools>=10.0",
-    "xlwings>=0.30",
+    # 上界 <4：生成器依赖 openpyxl 私有 differential style 容器与 Table/zip 序列化，跨大版本需显式决策。
+    "openpyxl>=3.1,<4",
+    "pandas>=3.0,<4",
+    "xlwings>=0.37.8,<0.38",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "mypy>=2.4",
     "pytest>=8.0",
+    "ruff>=0.17,<0.18",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sheetflow"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
 
 # 优先使用清华源；清华源未找到或无法提供某个包时回退到官方 PyPI。
 [[tool.uv.index]]

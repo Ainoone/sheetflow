@@ -15,29 +15,12 @@ import xlwings as xw
 
 from sheetflow import (
     NamedRangeDict,
-    ascii_safe,
     create_named_ranges_from_dict,
-    format_user_error,
     pop_required,
     pop_required_many,
     run_main,
 )
-from sheetflow.user_errors import ERR_NAMED_RANGE_PARTIAL
-
-
-def _raise_if_failed(result: dict[str, list[str]]) -> None:
-    """部分命名区域创建失败时阻止工作簿保存。"""
-    if not result['failed']:
-        return
-
-    failed = ", ".join(ascii_safe(name) for name in result['failed'])
-    raise RuntimeError(
-        format_user_error(
-            ERR_NAMED_RANGE_PARTIAL,
-            f"Named range creation failed: {failed}",
-            f"命名区域创建失败：{failed}",
-        )
-    )
+from sheetflow.named_ranges import raise_if_failed
 
 
 @run_main("namedrange")
@@ -68,7 +51,7 @@ def main() -> None:
     if result['failed']:
         print(f"失败项: {result['failed']}")
     # 仅在所有命名区域创建成功后保存，避免持久化部分完成的工作簿。
-    _raise_if_failed(result)
+    raise_if_failed(result)
 
     wb.save()
     print('工作薄已保存。')

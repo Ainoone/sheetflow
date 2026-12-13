@@ -14,7 +14,7 @@ def main() -> None:
     """xlwings 入口：从当前工作表生成工商登记类 Word 文档。
 
     当前工作表必须包含 Template 命名区域，以及模板渲染所需的业务字段。
-    输出目录由当前工作簿所在目录和 SmartPathManager 的规则共同决定，并在工作表、
+    输出目录由当前工作簿所在目录和 RunDirectoryManager 的规则共同决定，并在工作表、
     数据形状、模板与原始输出文件名校验通过后才创建。
 
     Raises:

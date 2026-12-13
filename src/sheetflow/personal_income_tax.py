@@ -10,16 +10,21 @@
     >>> output_dir = generate_personal_income_tax(data, periods, Path('output'))
 """
 
-from datetime import date
 import logging
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable
 
 import xlwings as xw
 
-from .search import search_template_file_cached
 from .autozip import auto_zip
-from .user_errors import ERR_OUTPUT_PATH, ERR_TEMPLATE_NOT_FOUND, ascii_safe, format_user_error
+from .search import search_template_file_cached
+from .user_errors import (
+    ERR_OUTPUT_PATH,
+    ERR_TEMPLATE_NOT_FOUND,
+    ascii_safe,
+    format_user_error,
+)
 
 logger = logging.getLogger(__name__)
 

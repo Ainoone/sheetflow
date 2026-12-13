@@ -68,10 +68,10 @@ def test_user_errors_has_no_project_dependencies():
     assert relative_imports == []
 
 
-def test_smart_path_manager_does_not_copy_ascii_safe():
-    from sheetflow import smart_path_manager
+def test_run_directory_does_not_copy_ascii_safe():
+    from sheetflow import run_directory
 
-    assert not hasattr(smart_path_manager, "_ascii_safe")
+    assert not hasattr(run_directory, "_ascii_safe")
 
 
 def test_error_code_registry_matches_production_usage():

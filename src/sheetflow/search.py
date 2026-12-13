@@ -20,9 +20,9 @@
     TEMPLATE_DIR: 默认模板目录路径 (BASE_DIR / 'Template')
 """
 
+import logging
 from functools import lru_cache
 from pathlib import Path
-import logging
 
 from .user_errors import (
     ERR_SEARCH_PATH,

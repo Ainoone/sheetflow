@@ -96,7 +96,7 @@ def test_create_output_dir_for_workbook_raises_when_manager_returns_none(monkeyp
         def mkdir_if_needed(self):
             return None
 
-    monkeypatch.setattr(common, "SmartPathManager", FakeManager)
+    monkeypatch.setattr(common, "RunDirectoryManager", FakeManager)
 
     with pytest.raises(RuntimeError) as exc_info:
         create_output_dir_for_workbook(FakeWorkbook(tmp_path / "book.xlsx"))

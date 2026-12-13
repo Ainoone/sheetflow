@@ -9,14 +9,15 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar
 
-from .smart_path_manager import SmartPathManager
+from .run_directory import RunDirectoryManager
+
 # 保留既有 ``sheetflow.common`` 导入路径，实际实现只由 user_errors 维护。
 from .user_errors import (
-    ERROR_PREFIX,
     ERR_INVALID_PATH,
     ERR_MISSING_NAMED_RANGE,
     ERR_OUTPUT_DIR,
     ERR_RUN_MAIN_FAILED,
+    ERROR_PREFIX,
     ascii_safe,
     format_user_error,
 )
@@ -146,7 +147,7 @@ def create_output_dir_for_workbook(workbook: Any) -> Path:
         workbook: xlwings 工作簿对象，fullname 需为已保存工作簿的绝对路径。
 
     Returns:
-        SmartPathManager 创建的输出目录路径。
+        RunDirectoryManager 创建的输出目录路径。
 
     Raises:
         RuntimeError: 无法创建输出目录。
@@ -163,7 +164,7 @@ def create_output_dir_for_workbook(workbook: Any) -> Path:
         )
     workbook_dir = Path(fullname).parent
     try:
-        output_dir = SmartPathManager(workbook_dir).mkdir_if_needed()
+        output_dir = RunDirectoryManager(workbook_dir).mkdir_if_needed()
     except OSError as exc:
         raise RuntimeError(
             format_user_error(

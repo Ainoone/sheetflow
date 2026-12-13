@@ -15,7 +15,7 @@ from docxtpl import RichText
 
 from sheetflow import common, personal_income_tax as pit, render
 from sheetflow.named_ranges import build_named_range_map
-from sheetflow.smart_path_manager import SmartPathManager
+from sheetflow.run_directory import RunDirectoryManager
 
 
 def test_real_word_batch_preserves_xml_characters_and_richtext(tmp_path):
@@ -76,7 +76,7 @@ def test_tax_rejects_missing_company_before_directory_creation(cn, tmp_path):
     tax = runpy.run_path(Path(__file__).parents[1] / 'py_script' / '税务.py')
     create_output = Mock(return_value=tmp_path)
     with pytest.raises(ValueError, match='ERR_OUTPUT_PATH'):
-        tax['_render_periodic_tax_docx'](
+        tax['render_periodic_tax_documents'](
             {'CN': cn}, [(date(2026, 1, 1), date(2026, 1, 31))],
             tmp_path / 'template.docx', create_output,
         )
@@ -160,13 +160,13 @@ def test_desktop_rejects_non_absolute_registry_values(monkeypatch, tmp_path, raw
     )
     monkeypatch.setitem(sys.modules, 'winreg', fake)
     monkeypatch.setattr(sys, 'platform', 'win32')
-    assert SmartPathManager._desktop_path() is None
+    assert RunDirectoryManager._desktop_path() is None
 
 
 @pytest.mark.parametrize('fullname', [None, '', 'Book1', 'relative/book.xlsx', 'C:book.xlsx'])
 def test_workbook_path_invalid_before_creating_output(monkeypatch, fullname):
     manager = Mock(side_effect=AssertionError('Must validate before creation'))
-    monkeypatch.setattr(common, 'SmartPathManager', manager)
+    monkeypatch.setattr(common, 'RunDirectoryManager', manager)
     with pytest.raises(ValueError, match='ERR_INVALID_PATH'):
         common.create_output_dir_for_workbook(SimpleNamespace(fullname=fullname))
     manager.assert_not_called()
@@ -176,7 +176,7 @@ def test_workbook_directory_permission_has_output_error_code(monkeypatch, tmp_pa
     failure = PermissionError('directory denied')
     manager = Mock()
     manager.mkdir_if_needed.side_effect = failure
-    monkeypatch.setattr(common, 'SmartPathManager', Mock(return_value=manager))
+    monkeypatch.setattr(common, 'RunDirectoryManager', Mock(return_value=manager))
     with pytest.raises(RuntimeError, match='ERR_OUTPUT_DIR') as caught:
         common.create_output_dir_for_workbook(SimpleNamespace(fullname=str(tmp_path / 'book.xlsx')))
     assert caught.value.__cause__ is failure

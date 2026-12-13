@@ -6,31 +6,16 @@
 Template 命名区域。
 """
 
-from typing import Any
-
 import xlwings as xw
 
 from sheetflow import (
     NamedRangeDict,
-    ascii_safe,
     create_output_dir_for_workbook,
-    format_user_error,
     pop_required,
     require_template,
     run_main,
+    write_template_fields,
 )
-from sheetflow.user_errors import ERR_TEMPLATE_WRITE_FAILED
-
-
-def _write_fields(sheet: Any, data: dict[str, Any]) -> list[tuple[str, Exception]]:
-    """写入模板字段并返回失败项，不在此处保存工作簿。"""
-    failed = []
-    for key, value in data.items():
-        try:
-            sheet.range(key).value = value
-        except Exception as exc:
-            failed.append((key, exc))
-    return failed
 
 
 @run_main("data_analysis")
@@ -71,20 +56,8 @@ def main() -> None:
             sheet_name = nrd.pop('Sheet', None)
             sht = twb.sheets[sheet_name] if sheet_name else twb.sheets[0]
 
-            failed = _write_fields(sht, nrd)
-            if failed:
-                # 任一字段写入失败都不保存正式文件，避免生成字段不完整的结果。
-                details = "; ".join(
-                    f"{ascii_safe(key)}: {ascii_safe(exc)}"
-                    for key, exc in failed
-                )
-                raise RuntimeError(
-                    format_user_error(
-                        ERR_TEMPLATE_WRITE_FAILED,
-                        f"Template fields failed: {details}",
-                        f"模板字段写入失败：{details}",
-                    )
-                )
+            # 任一字段写入失败都会抛出 ERR_TEMPLATE_WRITE_FAILED，不保存正式文件。
+            write_template_fields(sht, nrd)
 
             output_path = output_dir / f'DONE_{template_name}.xlsx'
             twb.save(output_path)
